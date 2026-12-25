@@ -95,6 +95,7 @@ export function TripPhotosPage() {
   }
 
   async function handleDelete(photo: TripPhoto) {
+    if (!confirm('¿Borrar esta foto? No se puede deshacer.')) return
     // Supabase devuelve { data, error } — no lanza excepciones para errores
     // de query. Comprobamos error explícitamente en cada paso para no dejar
     // el estado local divergiendo del backend.
