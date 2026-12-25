@@ -5,6 +5,15 @@
 -- No borra ninguna foto. Se puede ejecutar más de una vez.
 -- ============================================================
 
+-- Seguro: LUNIO también tiene un espacio «photos» y lo necesita público. Si esta
+-- base no es la de banana, se para aquí y no cambia nada.
+DO $$
+BEGIN
+  IF to_regclass('public.app_data') IS NOT NULL OR to_regclass('public.trip_photos') IS NULL THEN
+    RAISE EXCEPTION 'Esta no es la base de banana. No se ha cambiado nada.';
+  END IF;
+END $$;
+
 UPDATE storage.buckets SET public = false WHERE id = 'photos';
 
 DROP POLICY IF EXISTS "photos_select" ON storage.objects;
