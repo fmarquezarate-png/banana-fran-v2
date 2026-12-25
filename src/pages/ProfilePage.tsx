@@ -3,9 +3,12 @@ import toast from 'react-hot-toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 
-const APP_VERSION = '0.44.0'
+const APP_VERSION = '0.44.1'
 
 const CHANGELOG: { v: string; date: string; notes: string[] }[] = [
+  { v: '0.44.1', date: 'Dic 2026', notes: [
+    'Fix: al subir fotos, el aviso dice cuántas se han subido de verdad (antes salía «Fotos subidas» aunque fallaran)',
+  ]},
   { v: '0.44.0', date: 'Dic 2026', notes: [
     'Privacidad: las fotos de los viajes se ven con enlaces que caducan en 1 hora, en lugar de direcciones públicas permanentes',
     'Fix: en el móvil ya se ve el botón de borrar foto, y es más fácil de pulsar',

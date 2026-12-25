@@ -55,6 +55,7 @@ export function TripPhotosPage() {
     const files = Array.from(e.target.files ?? [])
     if (!files.length || !tripId || !user) return
     setUploading(true)
+    let uploaded = 0
 
     for (const file of files) {
       try {
@@ -83,6 +84,7 @@ export function TripPhotosPage() {
           .single()
         if (dbError) throw dbError
         setPhotos((prev) => [...prev, data])
+        uploaded++
       } catch (err: unknown) {
         toast.error(`Error subiendo ${file.name}`)
         console.error(err)
@@ -90,7 +92,9 @@ export function TripPhotosPage() {
     }
 
     setUploading(false)
-    toast.success('Fotos subidas')
+    // Cada fallo ya ha mostrado su propio aviso: aquí solo se cuenta lo que se ha subido.
+    if (uploaded === files.length) toast.success(uploaded === 1 ? 'Foto subida' : `${uploaded} fotos subidas`)
+    else if (uploaded > 0) toast(`Subidas ${uploaded} de ${files.length} fotos`, { icon: '⚠️' })
     if (inputRef.current) inputRef.current.value = ''
   }
 
