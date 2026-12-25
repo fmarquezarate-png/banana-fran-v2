@@ -3,9 +3,13 @@ import toast from 'react-hot-toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 
-const APP_VERSION = '0.43.0'
+const APP_VERSION = '0.44.0'
 
 const CHANGELOG: { v: string; date: string; notes: string[] }[] = [
+  { v: '0.44.0', date: 'Dic 2026', notes: [
+    'Privacidad: las fotos de los viajes se ven con enlaces que caducan en 1 hora, en lugar de direcciones públicas permanentes',
+    'Fix: en el móvil ya se ve el botón de borrar foto, y es más fácil de pulsar',
+  ]},
   { v: '0.43.0', date: 'Jul 2026', notes: [
     'Tercera ronda: performance de carga inicial + a11y + robustez',
     'Code splitting por ruta: bundle inicial de 1.8MB a 400KB (117KB gzip). Cada página se descarga on-demand',

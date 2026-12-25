@@ -126,3 +126,10 @@
 [data-theme="warning"] body {
   background-color: #000000;
 }
+
+/* Borrar foto: siempre visible al tacto; con ratón, al pasar por encima o con el teclado */
+@media (hover: hover) and (pointer: fine) {
+  .photo-delete { opacity: 0; transition: opacity 150ms; }
+  .group:hover .photo-delete,
+  .photo-delete:focus-visible { opacity: 1; }
+}

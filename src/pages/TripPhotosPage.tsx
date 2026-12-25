@@ -5,6 +5,9 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import type { TripPhoto } from '@/types/database'
 
+// Las fotos son privadas: cada una se ve con un enlace firmado que caduca.
+const LINK_SECONDS = 3600
+
 export function TripPhotosPage() {
   const { id: tripId } = useParams<{ id: string }>()
   const { user } = useAuth()
@@ -12,6 +15,10 @@ export function TripPhotosPage() {
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  // Último reintento de cada foto (1 = pedida, sin reintentos). Si el enlace falla se pide
+  // otro en el acto, y después como mucho uno cada 10 s: así una foto rota no entra en bucle.
+  const askedAt = useRef<Record<string, number>>({})
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -28,10 +35,21 @@ export function TripPhotosPage() {
       })
   }, [tripId])
 
-  function getUrl(path: string) {
-    const { data } = supabase.storage.from('photos').getPublicUrl(path)
-    return data.publicUrl
+  async function signUrls(paths: string[]) {
+    const now = Date.now()
+    const pending = paths.filter((p) => now - (askedAt.current[p] ?? 0) > 10_000)
+    if (!pending.length) return
+    pending.forEach((p) => { askedAt.current[p] = askedAt.current[p] ? now : 1 })
+    const { data, error } = await supabase.storage.from('photos').createSignedUrls(pending, LINK_SECONDS)
+    if (error) { toast.error('No se han podido cargar las fotos. Revisa la conexión.'); return }
+    const signed: Record<string, string> = {}
+    data.forEach((d) => { if (d.path && d.signedUrl) signed[d.path] = d.signedUrl })
+    setUrls((prev) => ({ ...prev, ...signed }))
   }
+
+  useEffect(() => {
+    void signUrls(photos.map((p) => p.file_path).filter((p) => !askedAt.current[p]))
+  }, [photos])
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? [])
@@ -137,20 +155,25 @@ export function TripPhotosPage() {
               className="relative aspect-square overflow-hidden rounded-lg cursor-pointer group"
               onClick={() => setLightbox(photo.file_path)}
             >
-              <img
-                src={getUrl(photo.file_path)}
-                alt={photo.caption ?? ''}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                loading="lazy"
-              />
+              {urls[photo.file_path] ? (
+                <img
+                  src={urls[photo.file_path]}
+                  alt={photo.caption ?? ''}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                  loading="lazy"
+                  onError={() => void signUrls([photo.file_path])}
+                />
+              ) : (
+                <div className="w-full h-full bg-gray-100" />
+              )}
               <button
                 onClick={(e) => { e.stopPropagation(); handleDelete(photo) }}
                 aria-label="Borrar foto"
-                className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-6 h-6
-                           text-xs flex items-center justify-center opacity-0 group-hover:opacity-100
-                           transition-opacity"
+                className="photo-delete absolute top-0 right-0 w-11 h-11 flex items-center justify-center"
               >
-                ×
+                <span className="bg-black/60 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center">
+                  ×
+                </span>
               </button>
             </div>
           ))}
@@ -164,8 +187,9 @@ export function TripPhotosPage() {
           onClick={() => setLightbox(null)}
         >
           <img
-            src={getUrl(lightbox)}
+            src={urls[lightbox]}
             alt=""
+            onError={() => void signUrls([lightbox])}
             className="max-w-full max-h-full object-contain p-4"
           />
           <button
